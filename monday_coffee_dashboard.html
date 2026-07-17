@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Monday Coffee — India Expansion Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg-sidebar:#1B140F;
+  --bg-sidebar-hover:#2A2019;
+  --bg-app:#F6F1E6;
+  --bg-panel:#FFFDF8;
+  --ink:#241C15;
+  --ink-soft:#5B5041;
+  --muted:#948872;
+  --line:#E5DCC5;
+  --gold:#BD8A34;
+  --gold-deep:#8F6A22;
+  --sage:#5F7052;
+  --sage-soft:#DCE3D2;
+  --clay:#A9542F;
+  --clay-soft:#F1DCCB;
+  --radius:14px;
+  --shadow: 0 1px 2px rgba(36,28,21,0.04), 0 8px 24px -12px rgba(36,28,21,0.18);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg-app);color:var(--ink);font-family:'Inter',sans-serif;}
+.app{display:flex;min-height:100vh;}
+
+/* ---------- SIDEBAR ---------- */
+.sidebar{
+  width:230px;flex-shrink:0;background:var(--bg-sidebar);color:#F1EADC;
+  display:flex;flex-direction:column;padding:28px 18px;
+}
+.brand{display:flex;flex-direction:column;gap:2px;margin-bottom:38px;padding:0 6px;}
+.brand-mark{
+  width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--gold),var(--clay));
+  display:flex;align-items:center;justify-content:center;margin-bottom:12px;
+  font-family:'Fraunces',serif;font-weight:700;color:#1B140F;font-size:17px;
+}
+.brand-name{font-family:'Fraunces',serif;font-weight:600;font-size:17px;letter-spacing:0.01em;}
+.brand-sub{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#B8AC94;letter-spacing:0.06em;text-transform:uppercase;}
+
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+.nav-item{
+  display:flex;align-items:baseline;gap:10px;padding:12px 12px;border-radius:9px;cursor:pointer;
+  color:#C9BEA8;transition:background .15s ease, color .15s ease;
+}
+.nav-item:hover{background:var(--bg-sidebar-hover);color:#F1EADC;}
+.nav-item.active{background:var(--bg-sidebar-hover);color:#F1EADC;}
+.nav-num{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--gold);min-width:16px;}
+.nav-label{font-size:13.5px;font-weight:500;line-height:1.3;}
+.nav-desc{font-size:10.5px;color:#8A7E68;display:block;margin-top:1px;}
+
+.sidebar-footer{margin-top:auto;padding:14px 12px;border-top:1px solid #352A21;}
+.sidebar-footer-title{font-size:10.5px;color:#8A7E68;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;}
+.sidebar-footer-val{font-size:12px;color:#C9BEA8;line-height:1.5;}
+
+/* ---------- MAIN ---------- */
+.main{flex:1;padding:32px 40px 60px;max-width:1280px;}
+.page{display:none;animation:fade .25s ease;}
+.page.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:26px;gap:24px;flex-wrap:wrap;}
+.page-title{font-family:'Fraunces',serif;font-weight:600;font-size:29px;letter-spacing:-0.01em;margin:0 0 4px;}
+.page-subtitle{color:var(--ink-soft);font-size:13.5px;max-width:560px;line-height:1.5;margin:0;}
+.page-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-align:right;line-height:1.6;}
+
+/* KPI cards */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.kpi-card{
+  background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px;box-shadow:var(--shadow);
+}
+.kpi-label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:10px;}
+.kpi-value{font-family:'Fraunces',serif;font-weight:600;font-size:26px;letter-spacing:-0.01em;}
+.kpi-sub{font-size:11.5px;color:var(--sage);margin-top:6px;font-weight:500;}
+
+/* Panel */
+.panel{
+  background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px 24px;box-shadow:var(--shadow);margin-bottom:18px;
+}
+.panel-title{font-family:'Fraunces',serif;font-weight:600;font-size:16.5px;margin:0 0 2px;}
+.panel-caption{font-size:12px;color:var(--muted);margin:0 0 16px;}
+.chart-wrap{position:relative;width:100%;}
+
+/* Two-col layout for page 1 */
+.grid-2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;}
+
+/* Page 2 layout */
+.p2-layout{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:start;}
+.city-list{background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:10px;max-height:640px;overflow:auto;}
+.city-list-title{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);padding:8px 10px 6px;}
+.city-item{
+  display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;cursor:pointer;
+  font-size:13px;color:var(--ink-soft);margin-bottom:1px;transition:background .12s ease;
+}
+.city-item:hover{background:var(--bg-app);}
+.city-item.active{background:var(--gold);color:#1B140F;font-weight:600;}
+.city-item .rev{font-family:'IBM Plex Mono',monospace;font-size:10.5px;opacity:0.75;}
+.p2-right{display:flex;flex-direction:column;gap:16px;}
+.p2-top{display:grid;grid-template-columns:1fr 1.3fr;gap:16px;}
+
+/* Page 3 */
+.rec-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px;}
+.rec-card{
+  background:var(--bg-panel);border:1.5px solid var(--gold);border-radius:var(--radius);
+  padding:20px 20px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.rec-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--gold),var(--clay));
+}
+.rec-rank{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--gold-deep);text-transform:uppercase;letter-spacing:0.08em;font-weight:600;}
+.rec-city{font-family:'Fraunces',serif;font-weight:700;font-size:24px;margin:4px 0 2px;}
+.rec-score{font-size:12px;color:var(--ink-soft);margin-bottom:14px;}
+.rec-score b{color:var(--ink);font-family:'IBM Plex Mono',monospace;}
+.cupping{display:flex;flex-direction:column;gap:8px;}
+.cupping-row{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:8px;}
+.cupping-label{font-size:10.5px;color:var(--ink-soft);}
+.cupping-track{height:6px;background:var(--sage-soft);border-radius:4px;overflow:hidden;}
+.cupping-fill{height:100%;background:linear-gradient(90deg,var(--sage),var(--gold));border-radius:4px;}
+.cupping-val{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);text-align:right;}
+
+.disq-box{
+  background:var(--clay-soft);border:1px solid #E0BC9E;border-radius:var(--radius);
+  padding:18px 22px;margin-bottom:18px;
+}
+.disq-title{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--clay);font-weight:700;margin-bottom:8px;}
+.disq-text{font-size:13px;line-height:1.65;color:#4A2E1C;margin:0;}
+.disq-text b{color:var(--clay);}
+
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{
+  text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;
+  letter-spacing:0.05em;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1.5px solid var(--line);
+}
+td{padding:9px 10px;border-bottom:1px solid var(--line);}
+tr.top3 td{background:#FBF3E3;}
+tr.top3 td:first-child{border-left:3px solid var(--gold);}
+.score-bar-cell{display:flex;align-items:center;gap:8px;}
+.score-bar-track{width:70px;height:6px;background:var(--sage-soft);border-radius:4px;overflow:hidden;}
+.score-bar-fill{height:100%;background:var(--gold);border-radius:4px;}
+.city-name-cell{font-weight:600;}
+.rank-badge{
+  display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;
+  font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;background:var(--bg-app);color:var(--ink-soft);
+}
+tr.top3 .rank-badge{background:var(--gold);color:#1B140F;}
+
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.toggle-btn{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;padding:7px 13px;border-radius:20px;border:1px solid var(--line);
+  background:var(--bg-panel);color:var(--ink-soft);cursor:pointer;transition:all .15s ease;
+}
+.toggle-btn.active{background:var(--ink);color:#F6F1E6;border-color:var(--ink);}
+
+@media (max-width: 980px){
+  .app{flex-direction:column;}
+  .sidebar{width:100%;flex-direction:row;overflow-x:auto;padding:16px;}
+  .nav{flex-direction:row;}
+  .kpi-row{grid-template-columns:repeat(2,1fr);}
+  .grid-2, .p2-layout, .p2-top, .rec-cards{grid-template-columns:1fr;}
+  .main{padding:20px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div class="brand-name">Monday Coffee</div>
+      <div class="brand-sub">India Expansion — FY23–24</div>
+    </div>
+    <div class="nav">
+      <div class="nav-item active" data-page="1">
+        <span class="nav-num">01</span>
+        <span><span class="nav-label">Overview</span><span class="nav-desc">City revenue leaderboard</span></span>
+      </div>
+      <div class="nav-item" data-page="2">
+        <span class="nav-num">02</span>
+        <span><span class="nav-label">City Deep Dive</span><span class="nav-desc">Product mix &amp; seasonality</span></span>
+      </div>
+      <div class="nav-item" data-page="3">
+        <span class="nav-num">03</span>
+        <span><span class="nav-label">Recommendation</span><span class="nav-desc">Scoring model &amp; top 3</span></span>
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-footer-title">Data window</div>
+      <div class="sidebar-footer-val">Jan 2023 – Oct 2024<br>14 cities · 10,388 orders</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ================= PAGE 1 ================= -->
+    <div class="page active" id="page-1">
+      <div class="page-head">
+        <div>
+          <p class="page-title">City Performance Overview</p>
+          <p class="page-subtitle">Total online revenue, transaction volume and order economics across all 14 cities, based on 10,388 transactions from Jan 2023–Oct 2024.</p>
+        </div>
+        <div class="page-meta">SOURCE: sales · customers · city<br>GRAIN: 1 row per city</div>
+      </div>
+
+      <div class="kpi-row" id="kpi-row-1"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <p class="panel-title">Revenue by City</p>
+          <p class="panel-caption">Sorted descending · gold bars mark the model's top-3 recommended cities (see Page 3)</p>
+          <div class="chart-wrap" style="height:400px;"><canvas id="chart-revenue"></canvas></div>
+        </div>
+        <div class="panel">
+          <p class="panel-title">Rating vs. Order Value</p>
+          <p class="panel-caption">Satisfaction (avg rating) plotted against average order value, per city</p>
+          <div class="chart-wrap" style="height:400px;"><canvas id="chart-scatter"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAGE 2 ================= -->
+    <div class="page" id="page-2">
+      <div class="page-head">
+        <div>
+          <p class="page-title">City Deep Dive</p>
+          <p class="page-subtitle">Select a city to inspect its product mix and monthly demand pattern before trusting the final ranking.</p>
+        </div>
+        <div class="page-meta">SOURCE: sales · products · city<br>FILTER: single-select city</div>
+      </div>
+
+      <div class="p2-layout">
+        <div class="city-list">
+          <div class="city-list-title">Select a city</div>
+          <div id="city-list-items"></div>
+        </div>
+        <div class="p2-right">
+          <div class="p2-top">
+            <div class="panel" style="margin-bottom:0;">
+              <p class="panel-title" id="donut-title">Product Mix</p>
+              <p class="panel-caption">Revenue share by product</p>
+              <div class="chart-wrap" style="height:280px;"><canvas id="chart-donut"></canvas></div>
+            </div>
+            <div class="panel" style="margin-bottom:0;">
+              <p class="panel-title" id="line-title">Monthly Revenue Trend</p>
+              <p class="panel-caption">City revenue (gold) vs. 14-city average (dashed)</p>
+              <div class="chart-wrap" style="height:280px;"><canvas id="chart-line"></canvas></div>
+            </div>
+          </div>
+          <div class="kpi-row" id="kpi-row-2" style="margin-bottom:0;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAGE 3 ================= -->
+    <div class="page" id="page-3">
+      <div class="page-head">
+        <div>
+          <p class="page-title">Scoring Model &amp; Recommendation</p>
+          <p class="page-subtitle">5-factor weighted score — Revenue 20% · Rent Efficiency 40% · Satisfaction 15% · Spending Power 10% · Market Size 15%</p>
+        </div>
+        <div class="page-meta">MODEL: min-max normalized<br>WEIGHTED SUM ×100</div>
+      </div>
+
+      <div class="rec-cards" id="rec-cards"></div>
+
+      <div class="disq-box">
+        <div class="disq-title">Why Bangalore is disqualified despite ₹8.6L revenue</div>
+        <p class="disq-text">Bangalore posts the <b>3rd-highest revenue</b> of all 14 cities, but its estimated rent (₹29,700/mo) is the <b>highest in the dataset</b> — nearly 3× Jaipur's. That gives Bangalore a revenue-per-rent-rupee of just <b>29.0×</b>, versus 74.4× for Jaipur, 82.2× for Pune, and 55.2× for Chennai. Since rent-efficiency is weighted highest (40%) in this model — the physical-store decision this is built for — Bangalore falls to <b>rank #4</b> despite strong top-line demand.</p>
+      </div>
+
+      <div class="toggle-row">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);">WEIGHTING VIEW:</span>
+        <button class="toggle-btn active" data-weight="rent">Rent-Efficiency Weighted (40%)</button>
+        <button class="toggle-btn" data-weight="revenue">Revenue Weighted (30%)</button>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">Full City Scorecard — All 14 Cities</p>
+        <p class="panel-caption" id="table-caption">Ranked by weighted expansion score · gold rows = current top 3</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th><th>City</th><th>Revenue</th><th>Rent/mo</th>
+                <th>Rent Efficiency</th><th>Rating</th><th>AOV</th><th>Population</th><th>Score</th>
+              </tr>
+            </thead>
+            <tbody id="score-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const DATA = {"cities": [{"name": "Pune", "revenue": 1258290, "transactions": 2135, "customers": 52, "aov": 589, "rating": 4.47, "population": 7500000, "rent": 15300, "repeatRate": 100.0}, {"name": "Chennai", "revenue": 944120, "transactions": 1601, "customers": 42, "aov": 590, "rating": 4.52, "population": 11100000, "rent": 17100, "repeatRate": 100.0}, {"name": "Bangalore", "revenue": 860110, "transactions": 1464, "customers": 39, "aov": 588, "rating": 4.48, "population": 12300000, "rent": 29700, "repeatRate": 100.0}, {"name": "Jaipur", "revenue": 803450, "transactions": 1377, "customers": 69, "aov": 583, "rating": 3.51, "population": 4000000, "rent": 10800, "repeatRate": 100.0}, {"name": "Delhi", "revenue": 750420, "transactions": 1305, "customers": 68, "aov": 575, "rating": 3.51, "population": 31000000, "rent": 22500, "repeatRate": 100.0}, {"name": "Mumbai", "revenue": 235000, "transactions": 423, "customers": 27, "aov": 556, "rating": 3.45, "population": 20400000, "rent": 31500, "repeatRate": 100.0}, {"name": "Kanpur", "revenue": 213550, "transactions": 372, "customers": 35, "aov": 574, "rating": 3.45, "population": 3100000, "rent": 8100, "repeatRate": 100.0}, {"name": "Surat", "revenue": 176540, "transactions": 297, "customers": 27, "aov": 594, "rating": 3.49, "population": 7200000, "rent": 13500, "repeatRate": 100.0}, {"name": "Kolkata", "revenue": 171460, "transactions": 286, "customers": 28, "aov": 600, "rating": 3.49, "population": 14900000, "rent": 16200, "repeatRate": 100.0}, {"name": "Nagpur", "revenue": 140050, "transactions": 253, "customers": 24, "aov": 554, "rating": 3.48, "population": 2900000, "rent": 7200, "repeatRate": 100.0}, {"name": "Indore", "revenue": 138590, "transactions": 231, "customers": 21, "aov": 600, "rating": 3.48, "population": 3300000, "rent": 6300, "repeatRate": 100.0}, {"name": "Ahmedabad", "revenue": 137690, "transactions": 225, "customers": 23, "aov": 612, "rating": 3.53, "population": 8300000, "rent": 14400, "repeatRate": 100.0}, {"name": "Hyderabad", "revenue": 131520, "transactions": 221, "customers": 21, "aov": 595, "rating": 3.39, "population": 10000000, "rent": 22500, "repeatRate": 100.0}, {"name": "Lucknow", "revenue": 109400, "transactions": 198, "customers": 21, "aov": 553, "rating": 3.52, "population": 3800000, "rent": 9000, "repeatRate": 100.0}], "scores": [{"rank": 1, "name": "Pune", "score": 82.89, "revenue": 1258290, "rent": 15300, "rentEff": 82.24, "rating": 4.47, "aov": 589, "population": 7500000}, {"rank": 2, "name": "Chennai", "score": 66.03, "revenue": 944120, "rent": 17100, "rentEff": 55.21, "rating": 4.52, "aov": 590, "population": 11100000}, {"rank": 3, "name": "Jaipur", "score": 55.24, "revenue": 803450, "rent": 10800, "rentEff": 74.39, "rating": 3.51, "aov": 583, "population": 4000000}, {"rank": 4, "name": "Bangalore", "score": 50.59, "revenue": 860110, "rent": 29700, "rentEff": 28.96, "rating": 4.48, "aov": 588, "population": 12300000}, {"rank": 5, "name": "Delhi", "score": 45.88, "revenue": 750420, "rent": 22500, "rentEff": 33.35, "rating": 3.51, "aov": 575, "population": 31000000}, {"rank": 6, "name": "Kolkata", "score": 19.26, "revenue": 171460, "rent": 16200, "rentEff": 10.58, "rating": 3.49, "aov": 600, "population": 14900000}, {"rank": 7, "name": "Indore", "score": 18.34, "revenue": 138590, "rent": 6300, "rentEff": 22.0, "rating": 3.48, "aov": 600, "population": 3300000}, {"rank": 8, "name": "Ahmedabad", "score": 17.18, "revenue": 137690, "rent": 14400, "rentEff": 9.56, "rating": 3.53, "aov": 612, "population": 8300000}, {"rank": 9, "name": "Kanpur", "score": 17.02, "revenue": 213550, "rent": 8100, "rentEff": 26.36, "rating": 3.45, "aov": 574, "population": 3100000}, {"rank": 10, "name": "Surat", "score": 15.53, "revenue": 176540, "rent": 13500, "rentEff": 13.08, "rating": 3.49, "aov": 594, "population": 7200000}, {"rank": 11, "name": "Mumbai", "score": 13.68, "revenue": 235000, "rent": 31500, "rentEff": 7.46, "rating": 3.45, "aov": 556, "population": 20400000}, {"rank": 12, "name": "Hyderabad", "score": 11.29, "revenue": 131520, "rent": 22500, "rentEff": 5.85, "rating": 3.39, "aov": 595, "population": 10000000}, {"rank": 13, "name": "Nagpur", "score": 9.02, "revenue": 140050, "rent": 7200, "rentEff": 19.45, "rating": 3.48, "aov": 554, "population": 2900000}, {"rank": 14, "name": "Lucknow", "score": 5.51, "revenue": 109400, "rent": 9000, "rentEff": 12.16, "rating": 3.52, "aov": 553, "population": 3800000}], "trend": {"Ahmedabad": [{"month": "2023-01", "revenue": 3750}, {"month": "2023-02", "revenue": 4100}, {"month": "2023-03", "revenue": 3050}, {"month": "2023-04", "revenue": 4040}, {"month": "2023-05", "revenue": 2550}, {"month": "2023-06", "revenue": 2900}, {"month": "2023-07", "revenue": 2800}, {"month": "2023-08", "revenue": 4300}, {"month": "2023-09", "revenue": 8250}, {"month": "2023-10", "revenue": 10950}, {"month": "2023-11", "revenue": 21250}, {"month": "2023-12", "revenue": 11360}, {"month": "2024-01", "revenue": 12090}, {"month": "2024-02", "revenue": 10900}, {"month": "2024-03", "revenue": 14000}, {"month": "2024-04", "revenue": 3950}, {"month": "2024-05", "revenue": 5250}, {"month": "2024-06", "revenue": 3300}, {"month": "2024-07", "revenue": 2700}, {"month": "2024-08", "revenue": 3550}, {"month": "2024-09", "revenue": 2650}], "Bangalore": [{"month": "2023-01", "revenue": 36890}, {"month": "2023-02", "revenue": 24750}, {"month": "2023-03", "revenue": 26120}, {"month": "2023-04", "revenue": 23520}, {"month": "2023-05", "revenue": 37790}, {"month": "2023-06", "revenue": 37790}, {"month": "2023-07", "revenue": 33120}, {"month": "2023-08", "revenue": 31050}, {"month": "2023-09", "revenue": 71700}, {"month": "2023-10", "revenue": 102050}, {"month": "2023-11", "revenue": 106100}, {"month": "2023-12", "revenue": 62630}, {"month": "2024-01", "revenue": 48850}, {"month": "2024-02", "revenue": 60650}, {"month": "2024-03", "revenue": 57500}, {"month": "2024-04", "revenue": 12900}, {"month": "2024-05", "revenue": 17850}, {"month": "2024-06", "revenue": 16600}, {"month": "2024-07", "revenue": 15300}, {"month": "2024-08", "revenue": 13450}, {"month": "2024-09", "revenue": 23500}], "Chennai": [{"month": "2023-01", "revenue": 33340}, {"month": "2023-02", "revenue": 34140}, {"month": "2023-03", "revenue": 30050}, {"month": "2023-04", "revenue": 37520}, {"month": "2023-05", "revenue": 39270}, {"month": "2023-06", "revenue": 28960}, {"month": "2023-07", "revenue": 38190}, {"month": "2023-08", "revenue": 27850}, {"month": "2023-09", "revenue": 76500}, {"month": "2023-10", "revenue": 124650}, {"month": "2023-11", "revenue": 105700}, {"month": "2023-12", "revenue": 72150}, {"month": "2024-01", "revenue": 50100}, {"month": "2024-02", "revenue": 63500}, {"month": "2024-03", "revenue": 75950}, {"month": "2024-04", "revenue": 16500}, {"month": "2024-05", "revenue": 16000}, {"month": "2024-06", "revenue": 11500}, {"month": "2024-07", "revenue": 18500}, {"month": "2024-08", "revenue": 20400}, {"month": "2024-09", "revenue": 23000}, {"month": "2024-10", "revenue": 350}], "Delhi": [{"month": "2023-01", "revenue": 15680}, {"month": "2023-02", "revenue": 16120}, {"month": "2023-03", "revenue": 25000}, {"month": "2023-04", "revenue": 23230}, {"month": "2023-05", "revenue": 17190}, {"month": "2023-06", "revenue": 20790}, {"month": "2023-07", "revenue": 22790}, {"month": "2023-08", "revenue": 17100}, {"month": "2023-09", "revenue": 56200}, {"month": "2023-10", "revenue": 85150}, {"month": "2023-11", "revenue": 67650}, {"month": "2023-12", "revenue": 85690}, {"month": "2024-01", "revenue": 49880}, {"month": "2024-02", "revenue": 60400}, {"month": "2024-03", "revenue": 77800}, {"month": "2024-04", "revenue": 18150}, {"month": "2024-05", "revenue": 27450}, {"month": "2024-06", "revenue": 13200}, {"month": "2024-07", "revenue": 13150}, {"month": "2024-08", "revenue": 19450}, {"month": "2024-09", "revenue": 17450}, {"month": "2024-10", "revenue": 900}], "Hyderabad": [{"month": "2023-01", "revenue": 2170}, {"month": "2023-02", "revenue": 4150}, {"month": "2023-03", "revenue": 3200}, {"month": "2023-04", "revenue": 3050}, {"month": "2023-05", "revenue": 5900}, {"month": "2023-06", "revenue": 4220}, {"month": "2023-07", "revenue": 5670}, {"month": "2023-08", "revenue": 3500}, {"month": "2023-09", "revenue": 7450}, {"month": "2023-10", "revenue": 9500}, {"month": "2023-11", "revenue": 19350}, {"month": "2023-12", "revenue": 16210}, {"month": "2024-01", "revenue": 9100}, {"month": "2024-02", "revenue": 9850}, {"month": "2024-03", "revenue": 12500}, {"month": "2024-04", "revenue": 3550}, {"month": "2024-05", "revenue": 3700}, {"month": "2024-06", "revenue": 2750}, {"month": "2024-07", "revenue": 1200}, {"month": "2024-08", "revenue": 2150}, {"month": "2024-09", "revenue": 2350}], "Indore": [{"month": "2023-01", "revenue": 2950}, {"month": "2023-02", "revenue": 6570}, {"month": "2023-03", "revenue": 6000}, {"month": "2023-04", "revenue": 5720}, {"month": "2023-05", "revenue": 1750}, {"month": "2023-06", "revenue": 6550}, {"month": "2023-07", "revenue": 5650}, {"month": "2023-08", "revenue": 3000}, {"month": "2023-09", "revenue": 6400}, {"month": "2023-10", "revenue": 11300}, {"month": "2023-11", "revenue": 18850}, {"month": "2023-12", "revenue": 15520}, {"month": "2024-01", "revenue": 11130}, {"month": "2024-02", "revenue": 9900}, {"month": "2024-03", "revenue": 12050}, {"month": "2024-04", "revenue": 2350}, {"month": "2024-05", "revenue": 5300}, {"month": "2024-06", "revenue": 2900}, {"month": "2024-07", "revenue": 2100}, {"month": "2024-08", "revenue": 1250}, {"month": "2024-09", "revenue": 1350}], "Jaipur": [{"month": "2023-01", "revenue": 27700}, {"month": "2023-02", "revenue": 22470}, {"month": "2023-03", "revenue": 27920}, {"month": "2023-04", "revenue": 30800}, {"month": "2023-05", "revenue": 34720}, {"month": "2023-06", "revenue": 20020}, {"month": "2023-07", "revenue": 26970}, {"month": "2023-08", "revenue": 16800}, {"month": "2023-09", "revenue": 54300}, {"month": "2023-10", "revenue": 76900}, {"month": "2023-11", "revenue": 77850}, {"month": "2023-12", "revenue": 93830}, {"month": "2024-01", "revenue": 47120}, {"month": "2024-02", "revenue": 60400}, {"month": "2024-03", "revenue": 71100}, {"month": "2024-04", "revenue": 22750}, {"month": "2024-05", "revenue": 18200}, {"month": "2024-06", "revenue": 17800}, {"month": "2024-07", "revenue": 16700}, {"month": "2024-08", "revenue": 15550}, {"month": "2024-09", "revenue": 22650}, {"month": "2024-10", "revenue": 900}], "Kanpur": [{"month": "2023-01", "revenue": 4450}, {"month": "2023-02", "revenue": 6820}, {"month": "2023-03", "revenue": 6200}, {"month": "2023-04", "revenue": 4450}, {"month": "2023-05", "revenue": 4100}, {"month": "2023-06", "revenue": 4100}, {"month": "2023-07", "revenue": 2320}, {"month": "2023-08", "revenue": 4000}, {"month": "2023-09", "revenue": 10100}, {"month": "2023-10", "revenue": 23900}, {"month": "2023-11", "revenue": 28100}, {"month": "2023-12", "revenue": 19890}, {"month": "2024-01", "revenue": 14620}, {"month": "2024-02", "revenue": 20650}, {"month": "2024-03", "revenue": 21300}, {"month": "2024-04", "revenue": 3850}, {"month": "2024-05", "revenue": 13650}, {"month": "2024-06", "revenue": 7300}, {"month": "2024-07", "revenue": 5900}, {"month": "2024-08", "revenue": 5300}, {"month": "2024-09", "revenue": 2550}], "Kolkata": [{"month": "2023-01", "revenue": 3570}, {"month": "2023-02", "revenue": 2550}, {"month": "2023-03", "revenue": 6650}, {"month": "2023-04", "revenue": 4500}, {"month": "2023-05", "revenue": 6270}, {"month": "2023-06", "revenue": 4600}, {"month": "2023-07", "revenue": 5550}, {"month": "2023-08", "revenue": 5000}, {"month": "2023-09", "revenue": 7150}, {"month": "2023-10", "revenue": 17450}, {"month": "2023-11", "revenue": 20200}, {"month": "2023-12", "revenue": 13530}, {"month": "2024-01", "revenue": 15690}, {"month": "2024-02", "revenue": 15950}, {"month": "2024-03", "revenue": 12150}, {"month": "2024-04", "revenue": 2500}, {"month": "2024-05", "revenue": 3200}, {"month": "2024-06", "revenue": 7750}, {"month": "2024-07", "revenue": 7150}, {"month": "2024-08", "revenue": 4300}, {"month": "2024-09", "revenue": 4250}, {"month": "2024-10", "revenue": 1500}], "Lucknow": [{"month": "2023-01", "revenue": 2770}, {"month": "2023-02", "revenue": 900}, {"month": "2023-03", "revenue": 2300}, {"month": "2023-04", "revenue": 900}, {"month": "2023-05", "revenue": 850}, {"month": "2023-06", "revenue": 2400}, {"month": "2023-07", "revenue": 1720}, {"month": "2023-08", "revenue": 5000}, {"month": "2023-09", "revenue": 7900}, {"month": "2023-10", "revenue": 9750}, {"month": "2023-11", "revenue": 13550}, {"month": "2023-12", "revenue": 18250}, {"month": "2024-01", "revenue": 8510}, {"month": "2024-02", "revenue": 8950}, {"month": "2024-03", "revenue": 10450}, {"month": "2024-04", "revenue": 2200}, {"month": "2024-05", "revenue": 2150}, {"month": "2024-06", "revenue": 2650}, {"month": "2024-07", "revenue": 2400}, {"month": "2024-08", "revenue": 4350}, {"month": "2024-09", "revenue": 1450}], "Mumbai": [{"month": "2023-01", "revenue": 5750}, {"month": "2023-02", "revenue": 6250}, {"month": "2023-03", "revenue": 7270}, {"month": "2023-04", "revenue": 5950}, {"month": "2023-05", "revenue": 11020}, {"month": "2023-06", "revenue": 9570}, {"month": "2023-07", "revenue": 4700}, {"month": "2023-08", "revenue": 4500}, {"month": "2023-09", "revenue": 15600}, {"month": "2023-10", "revenue": 23350}, {"month": "2023-11", "revenue": 26350}, {"month": "2023-12", "revenue": 21640}, {"month": "2024-01", "revenue": 14650}, {"month": "2024-02", "revenue": 20800}, {"month": "2024-03", "revenue": 21450}, {"month": "2024-04", "revenue": 3050}, {"month": "2024-05", "revenue": 5900}, {"month": "2024-06", "revenue": 7600}, {"month": "2024-07", "revenue": 3600}, {"month": "2024-08", "revenue": 9300}, {"month": "2024-09", "revenue": 6700}], "Nagpur": [{"month": "2023-01", "revenue": 2000}, {"month": "2023-02", "revenue": 3400}, {"month": "2023-03", "revenue": 6970}, {"month": "2023-04", "revenue": 3550}, {"month": "2023-05", "revenue": 2800}, {"month": "2023-06", "revenue": 2820}, {"month": "2023-07", "revenue": 5250}, {"month": "2023-08", "revenue": 3000}, {"month": "2023-09", "revenue": 9250}, {"month": "2023-10", "revenue": 14350}, {"month": "2023-11", "revenue": 16650}, {"month": "2023-12", "revenue": 14810}, {"month": "2024-01", "revenue": 8800}, {"month": "2024-02", "revenue": 12800}, {"month": "2024-03", "revenue": 12650}, {"month": "2024-04", "revenue": 4700}, {"month": "2024-05", "revenue": 4400}, {"month": "2024-06", "revenue": 3850}, {"month": "2024-07", "revenue": 1750}, {"month": "2024-08", "revenue": 3700}, {"month": "2024-09", "revenue": 2550}], "Pune": [{"month": "2023-01", "revenue": 37300}, {"month": "2023-02", "revenue": 46110}, {"month": "2023-03", "revenue": 54320}, {"month": "2023-04", "revenue": 38620}, {"month": "2023-05", "revenue": 39430}, {"month": "2023-06", "revenue": 32170}, {"month": "2023-07", "revenue": 54460}, {"month": "2023-08", "revenue": 27800}, {"month": "2023-09", "revenue": 88400}, {"month": "2023-10", "revenue": 155950}, {"month": "2023-11", "revenue": 169350}, {"month": "2023-12", "revenue": 109030}, {"month": "2024-01", "revenue": 78150}, {"month": "2024-02", "revenue": 80950}, {"month": "2024-03", "revenue": 97150}, {"month": "2024-04", "revenue": 22400}, {"month": "2024-05", "revenue": 36850}, {"month": "2024-06", "revenue": 14650}, {"month": "2024-07", "revenue": 19850}, {"month": "2024-08", "revenue": 27650}, {"month": "2024-09", "revenue": 26850}, {"month": "2024-10", "revenue": 850}], "Surat": [{"month": "2023-01", "revenue": 4750}, {"month": "2023-02", "revenue": 1600}, {"month": "2023-03", "revenue": 6770}, {"month": "2023-04", "revenue": 3400}, {"month": "2023-05", "revenue": 4320}, {"month": "2023-06", "revenue": 5470}, {"month": "2023-07", "revenue": 6220}, {"month": "2023-08", "revenue": 6000}, {"month": "2023-09", "revenue": 9100}, {"month": "2023-10", "revenue": 17250}, {"month": "2023-11", "revenue": 18250}, {"month": "2023-12", "revenue": 17060}, {"month": "2024-01", "revenue": 16400}, {"month": "2024-02", "revenue": 11150}, {"month": "2024-03", "revenue": 16300}, {"month": "2024-04", "revenue": 7000}, {"month": "2024-05", "revenue": 7250}, {"month": "2024-06", "revenue": 4450}, {"month": "2024-07", "revenue": 4450}, {"month": "2024-08", "revenue": 6400}, {"month": "2024-09", "revenue": 2950}]}, "productMix": {"Ahmedabad": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 36000}, {"product": "Coffee Beans (500g)", "revenue": 21000}, {"product": "Coffee Gift Hamper", "revenue": 14400}, {"product": "French Press Coffee Set", "revenue": 8400}, {"product": "Tote Bag with Coffee Design", "revenue": 8000}, {"product": "Specialty Coffee Subscription", "revenue": 7500}, {"product": "Other", "revenue": 42390}], "Bangalore": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 177300}, {"product": "Coffee Beans (500g)", "revenue": 84000}, {"product": "Coffee Gift Hamper", "revenue": 68400}, {"product": "Tote Bag with Coffee Design", "revenue": 64500}, {"product": "Ground Espresso Coffee (250g)", "revenue": 58450}, {"product": "Specialty Coffee Subscription", "revenue": 55500}, {"product": "Other", "revenue": 351960}], "Chennai": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 172800}, {"product": "Coffee Beans (500g)", "revenue": 108600}, {"product": "Tote Bag with Coffee Design", "revenue": 69500}, {"product": "Coffee Gift Hamper", "revenue": 66600}, {"product": "Specialty Coffee Subscription", "revenue": 64500}, {"product": "Ground Espresso Coffee (250g)", "revenue": 56350}, {"product": "Other", "revenue": 405770}], "Delhi": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 140400}, {"product": "Coffee Beans (500g)", "revenue": 96600}, {"product": "Ground Espresso Coffee (250g)", "revenue": 64050}, {"product": "Coffee Gift Hamper", "revenue": 63000}, {"product": "Tote Bag with Coffee Design", "revenue": 51500}, {"product": "Specialty Coffee Subscription", "revenue": 49500}, {"product": "Other", "revenue": 285370}], "Hyderabad": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 25200}, {"product": "Coffee Beans (500g)", "revenue": 15600}, {"product": "Coffee Gift Hamper", "revenue": 12600}, {"product": "Ground Espresso Coffee (250g)", "revenue": 9450}, {"product": "Specialty Coffee Subscription", "revenue": 9000}, {"product": "Instant Coffee Powder (100g)", "revenue": 9000}, {"product": "Other", "revenue": 50670}], "Indore": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 23400}, {"product": "Coffee Beans (500g)", "revenue": 13800}, {"product": "Specialty Coffee Subscription", "revenue": 13500}, {"product": "Coffee Gift Hamper", "revenue": 12600}, {"product": "French Press Coffee Set", "revenue": 10800}, {"product": "Ground Espresso Coffee (250g)", "revenue": 9100}, {"product": "Other", "revenue": 55390}], "Jaipur": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 160200}, {"product": "Coffee Beans (500g)", "revenue": 105000}, {"product": "Coffee Gift Hamper", "revenue": 66600}, {"product": "Ground Espresso Coffee (250g)", "revenue": 58450}, {"product": "Specialty Coffee Subscription", "revenue": 52500}, {"product": "Tote Bag with Coffee Design", "revenue": 42500}, {"product": "Other", "revenue": 318200}], "Kanpur": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 51300}, {"product": "Coffee Beans (500g)", "revenue": 30000}, {"product": "Ground Espresso Coffee (250g)", "revenue": 19250}, {"product": "French Press Coffee Set", "revenue": 15600}, {"product": "Coffee Gift Hamper", "revenue": 14400}, {"product": "Instant Coffee Powder (100g)", "revenue": 12000}, {"product": "Other", "revenue": 71000}], "Kolkata": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 39600}, {"product": "Coffee Beans (500g)", "revenue": 22800}, {"product": "Ground Espresso Coffee (250g)", "revenue": 15750}, {"product": "Coffee Gift Hamper", "revenue": 14400}, {"product": "French Press Coffee Set", "revenue": 12000}, {"product": "Tote Bag with Coffee Design", "revenue": 10500}, {"product": "Other", "revenue": 56410}], "Lucknow": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 20700}, {"product": "Coffee Beans (500g)", "revenue": 15000}, {"product": "Tote Bag with Coffee Design", "revenue": 9500}, {"product": "Ground Espresso Coffee (250g)", "revenue": 8050}, {"product": "Instant Coffee Powder (100g)", "revenue": 7000}, {"product": "French Press Coffee Set", "revenue": 6000}, {"product": "Other", "revenue": 43150}], "Mumbai": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 47700}, {"product": "Coffee Beans (500g)", "revenue": 28800}, {"product": "Ground Espresso Coffee (250g)", "revenue": 21700}, {"product": "Instant Coffee Powder (100g)", "revenue": 15000}, {"product": "French Press Coffee Set", "revenue": 13200}, {"product": "Tote Bag with Coffee Design", "revenue": 13000}, {"product": "Other", "revenue": 95600}], "Nagpur": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 25200}, {"product": "Coffee Beans (500g)", "revenue": 16800}, {"product": "Ground Espresso Coffee (250g)", "revenue": 13650}, {"product": "Specialty Coffee Subscription", "revenue": 12000}, {"product": "Coffee Gift Hamper", "revenue": 10800}, {"product": "Tote Bag with Coffee Design", "revenue": 9500}, {"product": "Other", "revenue": 52100}], "Pune": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 233100}, {"product": "Coffee Beans (500g)", "revenue": 144000}, {"product": "Coffee Gift Hamper", "revenue": 111600}, {"product": "Ground Espresso Coffee (250g)", "revenue": 88900}, {"product": "Specialty Coffee Subscription", "revenue": 84000}, {"product": "Tote Bag with Coffee Design", "revenue": 76000}, {"product": "Other", "revenue": 520690}], "Surat": [{"product": "Cold Brew Coffee Pack (6 Bottles)", "revenue": 40500}, {"product": "Coffee Beans (500g)", "revenue": 28800}, {"product": "Ground Espresso Coffee (250g)", "revenue": 14350}, {"product": "Coffee Gift Hamper", "revenue": 12600}, {"product": "Tote Bag with Coffee Design", "revenue": 11500}, {"product": "Specialty Coffee Subscription", "revenue": 10500}, {"product": "Other", "revenue": 58290}]}};
+
+// ============================================================
+// COLORS
+// ============================================================
+const INK = '#241C15';
+const INK_SOFT = '#5B5041';
+const MUTED = '#948872';
+const GOLD = '#BD8A34';
+const GOLD_DEEP = '#8F6A22';
+const SAGE = '#5F7052';
+const SAGE_SOFT = '#DCE3D2';
+const CLAY = '#A9542F';
+const LINE = '#E5DCC5';
+const PANEL = '#FFFDF8';
+
+const CHARTS_AVAILABLE = typeof Chart !== 'undefined';
+if (CHARTS_AVAILABLE) {
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.color = INK_SOFT;
+} else {
+  console.warn('Chart.js failed to load from CDN — charts will show a fallback message. Table/card content is unaffected.');
+}
+
+const TOP3 = DATA.scores.slice(0,3).map(s => s.name);
+const fmtRs = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const fmtRsL = n => '₹' + (n/100000).toFixed(1) + 'L';
+
+function chartFallback(canvasId, label){
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  const wrap = canvas.parentElement;
+  wrap.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;
+    color:var(--muted);font-size:12px;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:10px;">
+    Chart library didn't load (offline or CDN blocked).<br>${label} data is still available in the table below.</div>`;
+}
+
+// ============================================================
+// NAV
+// ============================================================
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('page-' + item.dataset.page).classList.add('active');
+  });
+});
+
+// ============================================================
+// PAGE 1 — OVERVIEW
+// ============================================================
+function renderKpiRow(containerId, kpis){
+  const el = document.getElementById(containerId);
+  el.innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+}
+
+const totalRevenue = DATA.cities.reduce((a,c)=>a+c.revenue,0);
+const totalTxns = DATA.cities.reduce((a,c)=>a+c.transactions,0);
+const totalCustomers = DATA.cities.reduce((a,c)=>a+c.customers,0);
+const overallAov = Math.round(totalRevenue/totalTxns);
+
+renderKpiRow('kpi-row-1', [
+  {label:'Total Revenue', value: fmtRsL(totalRevenue), sub: '14 cities · Jan\'23–Oct\'24'},
+  {label:'Total Transactions', value: totalTxns.toLocaleString('en-IN'), sub: totalCustomers + ' unique customers'},
+  {label:'Avg Order Value', value: fmtRs(overallAov), sub: 'across all cities'},
+  {label:'Top City', value: DATA.cities[0].name, sub: fmtRsL(DATA.cities[0].revenue) + ' revenue'},
+]);
+
+if (CHARTS_AVAILABLE) {
+  try {
+    new Chart(document.getElementById('chart-revenue'), {
+      type: 'bar',
+      data: {
+        labels: DATA.cities.map(c=>c.name),
+        datasets: [{
+          data: DATA.cities.map(c=>c.revenue),
+          backgroundColor: DATA.cities.map(c => TOP3.includes(c.name) ? GOLD : '#E7DFC9'),
+          borderRadius: 4,
+          barThickness: 16,
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: {display:false},
+          tooltip: { callbacks: { label: ctx => fmtRs(ctx.parsed.x) } }
+        },
+        scales: {
+          x: { grid:{color:LINE}, ticks:{callback:v=>'₹'+(v/100000).toFixed(1)+'L', font:{size:10.5}} },
+          y: { grid:{display:false}, ticks:{font:{size:11.5, weight:'500'}} }
+        }
+      }
+    });
+  } catch(e) { console.error(e); chartFallback('chart-revenue','Revenue by city'); }
+
+  try {
+    new Chart(document.getElementById('chart-scatter'), {
+      type: 'scatter',
+      data: {
+        datasets: [{
+          data: DATA.cities.map(c => ({x:c.aov, y:c.rating, name:c.name})),
+          backgroundColor: DATA.cities.map(c => TOP3.includes(c.name) ? GOLD : CLAY+'99'),
+          pointRadius: 7, pointHoverRadius: 9,
+        }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins: {
+          legend:{display:false},
+          tooltip: { callbacks: { label: ctx => `${ctx.raw.name}: ${fmtRs(ctx.raw.x)} AOV, ${ctx.raw.y}★` } }
+        },
+        scales: {
+          x: { title:{display:true,text:'Avg Order Value (₹)',font:{size:11}}, grid:{color:LINE} },
+          y: { title:{display:true,text:'Avg Rating',font:{size:11}}, grid:{color:LINE}, min:3, max:5 }
+        }
+      }
+    });
+  } catch(e) { console.error(e); chartFallback('chart-scatter','Rating vs. order value'); }
+} else {
+  chartFallback('chart-revenue','Revenue by city');
+  chartFallback('chart-scatter','Rating vs. order value');
+}
+
+// ============================================================
+// PAGE 2 — CITY DEEP DIVE
+// ============================================================
+let selectedCity = DATA.cities[0].name;
+let donutChart, lineChart;
+
+function renderCityList(){
+  const el = document.getElementById('city-list-items');
+  el.innerHTML = DATA.cities.map(c => `
+    <div class="city-item ${c.name===selectedCity?'active':''}" data-city="${c.name}">
+      <span>${c.name}</span>
+      <span class="rev">${fmtRsL(c.revenue)}</span>
+    </div>`).join('');
+  el.querySelectorAll('.city-item').forEach(item=>{
+    item.addEventListener('click', ()=>{
+      selectedCity = item.dataset.city;
+      renderCityList();
+      renderPage2();
+    });
+  });
+}
+
+function avgMonthlyAcrossCities(){
+  const months = {};
+  const counts = {};
+  Object.values(DATA.trend).forEach(rows=>{
+    rows.forEach(r=>{
+      months[r.month] = (months[r.month]||0) + r.revenue;
+      counts[r.month] = (counts[r.month]||0) + 1;
+    });
+  });
+  return Object.keys(months).sort().map(m => ({month:m, revenue: months[m]/counts[m]}));
+}
+const cityAvgTrend = avgMonthlyAcrossCities();
+
+function renderPage2(){
+  const city = DATA.cities.find(c=>c.name===selectedCity);
+  document.getElementById('donut-title').textContent = 'Product Mix — ' + selectedCity;
+  document.getElementById('line-title').textContent = 'Monthly Revenue — ' + selectedCity;
+
+  renderKpiRow('kpi-row-2', [
+    {label:'Revenue', value: fmtRsL(city.revenue), sub: city.transactions + ' transactions'},
+    {label:'Unique Customers', value: city.customers, sub: 'avg ' + (city.transactions/city.customers).toFixed(1) + ' orders/customer'},
+    {label:'Avg Rating', value: city.rating.toFixed(2)+'★', sub: 'customer satisfaction'},
+    {label:'Rent Efficiency', value: (city.revenue/city.rent).toFixed(1)+'x', sub: 'revenue per rent ₹'},
+  ]);
+
+  if (CHARTS_AVAILABLE) {
+    const prod = DATA.productMix[selectedCity] || [];
+    try {
+      if(donutChart) donutChart.destroy();
+      const donutCanvas = document.getElementById('chart-donut');
+      if (donutCanvas) {
+        donutChart = new Chart(donutCanvas, {
+          type:'doughnut',
+          data:{
+            labels: prod.map(p=>p.product),
+            datasets:[{
+              data: prod.map(p=>p.revenue),
+              backgroundColor: [GOLD,'#D4A855',SAGE,'#87977C',CLAY,'#C97F5C','#D9CDAE'],
+              borderColor: PANEL, borderWidth: 2,
+            }]
+          },
+          options:{
+            responsive:true, maintainAspectRatio:false, cutout:'62%',
+            plugins:{ legend:{position:'right', labels:{boxWidth:10, font:{size:10.5}}},
+              tooltip:{callbacks:{label: ctx => `${ctx.label}: ${fmtRs(ctx.raw)}`}} }
+          }
+        });
+      }
+    } catch(e) { console.error(e); chartFallback('chart-donut','Product mix'); }
+
+    const trend = DATA.trend[selectedCity] || [];
+    try {
+      if(lineChart) lineChart.destroy();
+      const lineCanvas = document.getElementById('chart-line');
+      if (lineCanvas) {
+        lineChart = new Chart(lineCanvas, {
+          type:'line',
+          data:{
+            labels: trend.map(t=>t.month),
+            datasets:[
+              {
+                label: selectedCity, data: trend.map(t=>t.revenue),
+                borderColor: GOLD, backgroundColor: GOLD+'22', fill:true, tension:0.3, pointRadius:2,
+              },
+              {
+                label:'14-city average', data: cityAvgTrend.map(t=>t.revenue),
+                borderColor: MUTED, borderDash:[4,4], fill:false, tension:0.3, pointRadius:0,
+              }
+            ]
+          },
+          options:{
+            responsive:true, maintainAspectRatio:false,
+            plugins:{ legend:{position:'top', align:'end', labels:{boxWidth:10, font:{size:10.5}}} },
+            scales:{
+              x:{grid:{display:false}, ticks:{font:{size:9}, maxRotation:60}},
+              y:{grid:{color:LINE}, ticks:{callback:v=>'₹'+(v/1000).toFixed(0)+'k', font:{size:10}}}
+            }
+          }
+        });
+      }
+    } catch(e) { console.error(e); chartFallback('chart-line','Monthly revenue trend'); }
+  } else {
+    chartFallback('chart-donut','Product mix');
+    chartFallback('chart-line','Monthly revenue trend');
+  }
+}
+
+renderCityList();
+renderPage2();
+
+// ============================================================
+// PAGE 3 — SCORING MODEL
+// ============================================================
+const WEIGHTS = {
+  rent:    {revenue:0.20, rentEff:0.40, rating:0.15, aov:0.10, population:0.15},
+  revenue: {revenue:0.30, rentEff:0.25, rating:0.20, aov:0.10, population:0.15},
+};
+
+function normalize(arr, key){
+  const vals = arr.map(x=>x[key]);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  return arr.map(x => (x[key]-min)/(max-min));
+}
+
+function computeScores(weightSet){
+  const base = DATA.scores.map(s => ({...s}));
+  const nRevenue = normalize(base,'revenue');
+  const nRentEff = normalize(base,'rentEff');
+  const nRating = normalize(base,'rating');
+  const nAov = normalize(base,'aov');
+  const nPop = normalize(base,'population');
+  base.forEach((c,i)=>{
+    c.nRevenue = nRevenue[i]; c.nRentEff = nRentEff[i]; c.nRating = nRating[i];
+    c.nAov = nAov[i]; c.nPop = nPop[i];
+    c.liveScore = (nRevenue[i]*weightSet.revenue + nRentEff[i]*weightSet.rentEff +
+                   nRating[i]*weightSet.rating + nAov[i]*weightSet.aov + nPop[i]*weightSet.population) * 100;
+  });
+  base.sort((a,b)=>b.liveScore-a.liveScore);
+  base.forEach((c,i)=>c.liveRank = i+1);
+  return base;
+}
+
+function renderRecCards(scored){
+  const top3 = scored.slice(0,3);
+  document.getElementById('rec-cards').innerHTML = top3.map(c => `
+    <div class="rec-card">
+      <div class="rec-rank">Rank #${c.liveRank}</div>
+      <div class="rec-city">${c.name}</div>
+      <div class="rec-score">Expansion score: <b>${c.liveScore.toFixed(1)}</b> / 100</div>
+      <div class="cupping">
+        ${cuppingRow('Revenue', c.nRevenue, fmtRsL(c.revenue))}
+        ${cuppingRow('Rent Efficiency', c.nRentEff, c.rentEff.toFixed(1)+'x')}
+        ${cuppingRow('Satisfaction', c.nRating, c.rating.toFixed(2)+'★')}
+        ${cuppingRow('Spending Power', c.nAov, '₹'+c.aov)}
+        ${cuppingRow('Market Size', c.nPop, (c.population/1e6).toFixed(1)+'M')}
+      </div>
+    </div>`).join('');
+}
+
+function cuppingRow(label, norm, raw){
+  return `
+    <div class="cupping-row">
+      <div class="cupping-label">${label}</div>
+      <div class="cupping-track"><div class="cupping-fill" style="width:${(norm*100).toFixed(0)}%"></div></div>
+      <div class="cupping-val">${raw}</div>
+    </div>`;
+}
+
+function renderTable(scored){
+  const maxScore = Math.max(...scored.map(c=>c.liveScore));
+  document.getElementById('score-table-body').innerHTML = scored.map(c => `
+    <tr class="${c.liveRank<=3?'top3':''}">
+      <td><span class="rank-badge">${c.liveRank}</span></td>
+      <td class="city-name-cell">${c.name}</td>
+      <td>${fmtRsL(c.revenue)}</td>
+      <td>${fmtRs(c.rent)}</td>
+      <td>${c.rentEff.toFixed(1)}x</td>
+      <td>${c.rating.toFixed(2)}★</td>
+      <td>${fmtRs(c.aov)}</td>
+      <td>${(c.population/1e6).toFixed(1)}M</td>
+      <td>
+        <div class="score-bar-cell">
+          <div class="score-bar-track"><div class="score-bar-fill" style="width:${(c.liveScore/maxScore*100).toFixed(0)}%"></div></div>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;">${c.liveScore.toFixed(1)}</span>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function renderPage3(weightKey){
+  const scored = computeScores(WEIGHTS[weightKey]);
+  renderRecCards(scored);
+  renderTable(scored);
+  const capText = weightKey==='rent'
+    ? "Ranked by weighted expansion score (rent-efficiency weighted at 40%) · gold rows = current top 3"
+    : "Ranked by weighted expansion score (revenue weighted at 30%, rent-efficiency at 25%) · gold rows = current top 3 — note the reordering vs. the primary view";
+  document.getElementById('table-caption').textContent = capText;
+}
+
+document.querySelectorAll('.toggle-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPage3(btn.dataset.weight);
+  });
+});
+
+renderPage3('rent');
+
+</script>
+</body>
+</html>
